@@ -1,6 +1,7 @@
 import express from "express";
 import morgan from "morgan";
 import fishy from "./models/fishy.js";
+import auth from "./controllers/auth.js";
 
 const app = express();
 const port = 8000;
@@ -92,4 +93,10 @@ app.listen(port, () => {
   console.log(`Serwer działa: http://localhost:${port}`);
 });
 
-//test
+app.get("/auth/login", auth.login_get);
+app.post("/auth/login", auth.login_post);
+
+app.get("/auth/signup", auth.signup_get);
+app.post("/auth/signup", auth.signup_post);
+
+app.get("/auth/logout", auth.logout);
