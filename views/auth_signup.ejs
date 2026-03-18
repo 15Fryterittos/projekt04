@@ -1,0 +1,26 @@
+<%- include("head_partial.ejs") %>
+
+<h1>Rejestracja</h1>
+
+<% if (errors && errors.length > 0) { %>
+  <ul style="color:red;">
+    <% errors.forEach(e => { %>
+      <li><%= e %></li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<form method="POST" action="/auth/signup">
+  <label>Login:</label>
+  <input name="username" required>
+
+  <label>Hasło:</label>
+  <input type="password" name="password" required>
+
+  <label>Powtórz hasło:</label>
+  <input type="password" name="password_confirm" required>
+
+  <button type="submit">Zarejestruj się</button>
+</form>
+
+<%- include("foot_partial.ejs") %>

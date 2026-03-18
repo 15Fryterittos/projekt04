@@ -1,29 +1,50 @@
 import fishy from "../models/fishy.js";
+import { createUser, getUserByUsername } from "../models/user.js";
 
-const species_data = {
-  "slodkowodne": {
-    name: "Ryby słodkowodne",
-    fishes: [
-      { name: "Karp", description: "Ryba z rodziny karpiowatych, charakteryzująca się masywnym, bocznie spłaszczonym ciałem pokrytym dużymi, płaskimi łuskami oraz grubym pyskiem z dwiema parami wąsów", habitat: "stawy, rzeki"},
-      { name: "Szczupak", description: "Drapieżna ryba o wydłużonym, spłaszczonym ciele i charakterystycznej wydłużonej głowie przypominającej dziób kaczki", habitat: "jeziora, rzeki"},
-    ],
-  },
-  "morskie": {
-    name: "Ryby morskie",
-    fishes: [
-      { name: "Dorsz", description: "Wydłużona ryba o dużej głowie, z trzema płetwami grzbietowymi i dwiema odbytowymi. Ubarwienie jest zmienne (od zielonkawego po brązowawy grzbiet, jasne boki i biały brzuch), a na podbródku ma charakterystyczny, pojedynczy wąs", habitat: "morza (zimne)"},
-      { name: "Tuńczyk", description: "Duża, okoniokształtna ryba z opływowym, torpedowatym ciałem, przystosowanym do szybkiego pływania. Charakteryzuje się ciemnoniebieskim grzbietem i srebrzystobiałym brzuchem, a także charakterystyczną, wciętą płetwą ogonową w kształcie półksiężyca", habitat: "oceany"},
-    ],
-  },
-};
+async function populate() {
+  console.log("Dodawanie użytkownika...");
 
-console.log("Dodawanie ryb...");
+  let admin = await createUser("admin", "admin123");
 
-Object.entries(species_data).forEach(([id, data]) => {
-  const species = fishy.addSpecies(id, data.name);
-  console.log("Utworzono gatunek:", species);
-  for (let fish of data.fishes) {
-    const f = fishy.addFish(species.id, fish);
-    console.log("Dodano rybę:", f);
+  if (!admin) {
+    admin = getUserByUsername("admin");
   }
-});
+  
+
+  if (!admin) {
+    throw new Error("Nie udało się utworzyć ani pobrać admina!");
+  }
+
+  const ownerId = admin.id;
+
+  const species_data = {
+    "slodkowodne": {
+      name: "Ryby słodkowodne",
+      fishes: [
+        { name: "Karp", description: "Ryba z rodziny karpiowatych...", habitat: "stawy, rzeki" },
+        { name: "Szczupak", description: "Drapieżna ryba...", habitat: "jeziora, rzeki" },
+      ],
+    },
+    "morskie": {
+      name: "Ryby morskie",
+      fishes: [
+        { name: "Dorsz", description: "Wydłużona ryba...", habitat: "morza (zimne)" },
+        { name: "Tuńczyk", description: "Duża ryba...", habitat: "oceany" },
+      ],
+    },
+  };
+
+  console.log("Dodawanie ryb...");
+
+  Object.entries(species_data).forEach(([id, data]) => {
+    const species = fishy.addSpecies(id, data.name);
+    console.log("Utworzono gatunek:", species);
+
+    for (let fish of data.fishes) {
+      fishy.addFish(species.species_id, fish, ownerId);
+      console.log("Dodano rybę:", fish.name);
+    }
+  });
+}
+
+populate();

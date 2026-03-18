@@ -49,6 +49,7 @@ export function login_get(req, res) {
   res.render("auth_login", {
     title: "Logowanie",
     errors: [],
+    form: { action: "/auth/login" }
   });
 }
 
@@ -59,19 +60,20 @@ export async function login_post(req, res) {
   const userId = await validatePassword(username, password);
 
   if (!userId) {
-    errors.push("Niepoprawny login lub hasło");
-    return res.render("auth_login", {
-      title: "Logowanie",
-      errors,
-    });
-  }
+  errors.push("Niepoprawny login lub hasło");
+  return res.render("auth_login", {
+    title: "Logowanie",
+    errors,
+    form: { action: "/auth/login" }
+  });
+}
 
   createSession(userId, res);
   res.redirect("/");
 }
 
 export function logout(req, res) {
-  deleteSession(res);
+  deleteSession(req, res);
   res.redirect("/");
 }
 

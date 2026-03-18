@@ -3,7 +3,15 @@
 <main>
   <h1>Logowanie</h1>
 
-  <form method="POST" action="<%= form.action %>">
+<% if (errors && errors.length > 0) { %>
+  <ul style="color:red;">
+    <% errors.forEach(e => { %>
+      <li><%= e %></li>
+    <% }) %>
+  </ul>
+<% } %>
+  
+  <form method="POST" action="/auth/login">
     <label>Login</label>
     <input name="username" required>
 

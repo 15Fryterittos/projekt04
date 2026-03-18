@@ -9,9 +9,12 @@
     "populate": "node utils/populate_db.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
+    "argon2": "^0.44.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "ejs": "^3.1.9",
+    "express": "^4.18.2",
     "morgan": "^1.10.0",
-    "sqlite3": "^5.1.6"
+    "sqlite3": "^5.1.7"
   }
 }

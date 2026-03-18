@@ -4,17 +4,20 @@ const db = new DatabaseSync("./db.sqlite");
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS fish_species (
-    species_id   INTEGER PRIMARY KEY,
-    id           TEXT UNIQUE NOT NULL,
-    name         TEXT NOT NULL
+    species_id INTEGER PRIMARY KEY,
+    id TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL
   ) STRICT;
 
   CREATE TABLE IF NOT EXISTS fishes (
-    id           INTEGER PRIMARY KEY,
-    species_id   INTEGER NOT NULL REFERENCES fish_species(species_id) ON DELETE NO ACTION,
-    name         TEXT NOT NULL,
-    description  TEXT NOT NULL,
-    habitat      TEXT NOT NULL
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    habitat TEXT NOT NULL,
+    species_id INTEGER NOT NULL,
+    owner_id INTEGER NOT NULL,
+    FOREIGN KEY (species_id) REFERENCES fish_species(species_id),
+    FOREIGN KEY (owner_id) REFERENCES users(id)
   ) STRICT;
 `);
 
@@ -25,22 +28,13 @@ const db_ops = {
     RETURNING species_id, id, name;
   `),
 
-  insert_fish_by_id: db.prepare(`
-    INSERT INTO fishes (species_id, name, description, habitat)
-    VALUES (
-      (SELECT species_id FROM fish_species WHERE id = ?),
-      ?, ?, ?
-    )
-    RETURNING id, name, description, habitat;
-  `),
-
   get_species: db.prepare("SELECT id, name FROM fish_species;"),
 
-  get_species_by_id: db.prepare(`
-    SELECT species_id, id, name
-    FROM fish_species
-    WHERE id = ?;
-  `),
+   get_species_by_id: db.prepare(`
+  SELECT species_id, id, name
+  FROM fish_species
+  WHERE id = ?;
+`),
 
   get_fishes_by_species_id: db.prepare(`
     SELECT id, name, description, habitat
@@ -53,8 +47,8 @@ export function getSpeciesSummaries() {
   return db_ops.get_species.all();
 }
 
-export function getSpecies(speciesId) {
-  const species = db_ops.get_species_by_id.get(speciesId);
+export function getSpecies(id) {
+  const species = db_ops.get_species_by_id.get(id);
   if (!species) return null;
   species.fishes = db_ops.get_fishes_by_species_id.all(species.species_id);
   return species;
@@ -68,12 +62,16 @@ export function addSpecies(id, name) {
   return db_ops.insert_species.get(id, name);
 }
 
-export function addFish(speciesId, fish) {
-  return db_ops.insert_fish_by_id.get(
+export function addFish(speciesId, fishData, ownerId) {
+  return db.prepare(`
+    INSERT INTO fishes (species_id, name, description, habitat, owner_id)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(
     speciesId,
-    fish.name,
-    fish.description,
-    fish.habitat
+    fishData.name,
+    fishData.description,
+    fishData.habitat,
+    ownerId
   );
 }
 
@@ -99,7 +97,7 @@ export function deleteFish(fishId) {
 
 export function getFish(fishId) {
   return db.prepare(`
-    SELECT id, species_id, name, description, habitat
+    SELECT id, species_id, name, description, habitat, owner_id
     FROM fishes
     WHERE id = ?;
   `).get(fishId);

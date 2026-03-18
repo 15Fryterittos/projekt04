@@ -2,6 +2,10 @@ import express from "express";
 import morgan from "morgan";
 import fishy from "./models/fishy.js";
 import auth from "./controllers/auth.js";
+import cookieParser from "cookie-parser";
+import { getUserIdFromSession } from "./models/session.js";
+import { getUserById } from "./models/user.js";
+
 
 const app = express();
 const port = 8000;
@@ -10,6 +14,17 @@ app.set("view engine", "ejs");
 app.use(express.static("public"));
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan("dev"));
+app.use(cookieParser());
+
+app.use(async (req, res, next) => {
+  const userId = getUserIdFromSession(req);
+  if (userId) {
+    res.locals.user = await getUserById(userId);
+  } else {
+    res.locals.user = null;
+  }
+  next();
+});
 
 app.get("/", (req, res) => {
   res.sendFile("index.html", { root: "public" });
@@ -21,71 +36,92 @@ app.get("/fish", (req, res) => {
 });
 
 app.get("/fish/:species_id", (req, res) => {
-  const { species_id } = req.params;
-  const species = fishy.getSpecies(species_id);
-
+  const species = fishy.getSpecies(req.params.species_id);
   if (!species) return res.sendStatus(404);
-  res.render("species_list", { title: species.name, species });
+
+  res.render("species_list", {
+    title: species.name,
+    species
+  });
 });
 
-app.post("/fish/:species_id/new", (req, res) => {
+app.post("/fish/:species_id/new", auth.login_required, (req, res) => {
   const { species_id } = req.params;
   const { name, description, habitat } = req.body;
 
-  if (!fishy.hasSpecies(species_id)) return res.sendStatus(404);
+  const species = fishy.getSpecies(species_id);
+  if (!species) return res.sendStatus(404);
 
   const newFish = { name, description, habitat };
   const errors = fishy.validateFishData(newFish);
 
   if (errors.length > 0) {
-    res.status(400).render("new_fish", {
+    return res.status(400).render("new_fish", {
       title: "Nowa ryba",
       errors,
       species: { id: species_id },
       ...newFish,
     });
-  } else {
-    fishy.addFish(species_id, newFish);
-    res.redirect(`/fish/${species_id}`);
   }
+
+  fishy.addFish(species.species_id, newFish, res.locals.user.id);
+  res.redirect(`/fish/${species_id}`);
 });
 
-app.post("/fish/:species_id/delete/:fish_id", (req, res) => {
+app.post("/fish/:species_id/delete/:fish_id", auth.login_required, (req, res) => {
   const { species_id, fish_id } = req.params;
 
   if (!fishy.hasSpecies(species_id)) {
     return res.sendStatus(404);
   }
 
-  fishy.deleteFish(fish_id);
-  res.redirect(`/fish/${species_id}`);
-}); 
-
-app.get("/fish/:species_id/edit/:fish_id", (req, res) => {
-  const { species_id, fish_id } = req.params;
-
-  if (!fishy.hasSpecies(species_id)) {
-  return res.sendStatus(404);
-  }
-
   const fish = fishy.getFish(fish_id);
 
+  if (
+    res.locals.user.role !== "admin" &&
+    fish.owner_id !== res.locals.user.id
+  ) {
+    return res.sendStatus(403);
+  }
+
+  fishy.deleteFish(fish_id);
+  res.redirect(`/fish/${species_id}`);
+});
+
+app.get("/fish/:species_id/edit/:fish_id", auth.login_required, (req, res) => {
+  const { species_id, fish_id } = req.params;
   const species = fishy.getSpecies(species_id);
+  if (!species) return res.sendStatus(404);
+
+  const fish = fishy.getFish(Number(fish_id));
+  if (!fish) return res.sendStatus(404);
+
+  if (res.locals.user.role !== "admin" && fish.owner_id !== res.locals.user.id) {
+    return res.sendStatus(403);
+  }
+
   res.render("edit_fish", {
-  title: "Edytuj rybę",
-  species,
-  fish
+    title: `Edytuj ${fish.name}`,
+    species,
+    fish
+  });
 });
 
-});
-
-app.post("/fish/:species_id/edit/:fish_id", (req, res) => {
+app.post("/fish/:species_id/edit/:fish_id", auth.login_required, (req, res) => {
   const { species_id, fish_id } = req.params;
   const { name, description, habitat } = req.body;
 
-  if (!fishy.hasSpecies(species_id)) return res.sendStatus(404);
+  const species = fishy.getSpecies(species_id);
+  if (!species) return res.sendStatus(404);
 
-  fishy.updateFish(fish_id, { name, description, habitat });
+  const fish = fishy.getFish(Number(fish_id));
+  if (!fish) return res.sendStatus(404);
+
+  if (res.locals.user.role !== "admin" && fish.owner_id !== res.locals.user.id) {
+    return res.sendStatus(403);
+  }
+
+  fishy.updateFish(Number(fish_id), { name, description, habitat });
   res.redirect(`/fish/${species_id}`);
 });
 
