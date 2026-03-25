@@ -1,5 +1,6 @@
 import fishy from "../models/fishy.js";
 import { createUser, getUserByUsername } from "../models/user.js";
+import { DatabaseSync } from "node:sqlite";
 
 async function populate() {
   console.log("Dodawanie użytkownika...");
@@ -9,11 +10,14 @@ async function populate() {
   if (!admin) {
     admin = getUserByUsername("admin");
   }
-  
 
   if (!admin) {
     throw new Error("Nie udało się utworzyć ani pobrać admina!");
   }
+  
+  const db = new DatabaseSync("./db.sqlite");
+  db.prepare(`UPDATE users SET role = 'admin' WHERE username = ?`).run("admin");
+  admin.role = "admin";
 
   const ownerId = admin.id;
 
@@ -36,15 +40,17 @@ async function populate() {
 
   console.log("Dodawanie ryb...");
 
-  Object.entries(species_data).forEach(([id, data]) => {
+  for (const [id, data] of Object.entries(species_data)) {
     const species = fishy.addSpecies(id, data.name);
     console.log("Utworzono gatunek:", species);
 
-    for (let fish of data.fishes) {
+    for (const fish of data.fishes) {
       fishy.addFish(species.species_id, fish, ownerId);
       console.log("Dodano rybę:", fish.name);
     }
-  });
+  }
+
+  console.log("Populacja zakończona!");
 }
 
 populate();

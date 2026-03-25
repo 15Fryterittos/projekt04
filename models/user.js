@@ -12,17 +12,8 @@ db.exec(`
   ) STRICT;
 `);
 
-/**
- * @param {string} username
- * @param {string} password
- * @returns {object|null} 
- */
-
 export async function validatePassword(username, password) {
-  const user = db.prepare(`
-    SELECT id, password_hash FROM users WHERE username = ?
-  `).get(username);
-
+  const user = db.prepare(`SELECT id, password_hash FROM users WHERE username = ?`).get(username);
   if (!user) return null;
 
   const valid = await argon2.verify(user.password_hash, password);
@@ -45,19 +36,12 @@ export async function createUser(username, password) {
   }
 }
 
-/**
- * Pobiera użytkownika po nazwie
- * @param {string} username
- * @returns {object|null} {id, username, role} lub null
- */
 export function getUserByUsername(username) {
-  return db.prepare(`
-    SELECT id, username, role FROM users WHERE username = ?
-  `).get(username);
+  return db.prepare(`SELECT id, username, role FROM users WHERE username = ?`).get(username);
 }
 
 export function getUserById(id) {
-  return db.prepare(`
-    SELECT id, username, role FROM users WHERE id = ?;
-  `).get(id);
+  return db.prepare(`SELECT id, username, role FROM users WHERE id = ?`).get(id);
 }
+
+export { db };

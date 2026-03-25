@@ -96,7 +96,10 @@ app.get("/fish/:species_id/edit/:fish_id", auth.login_required, (req, res) => {
   const fish = fishy.getFish(Number(fish_id));
   if (!fish) return res.sendStatus(404);
 
-  if (res.locals.user.role !== "admin" && fish.owner_id !== res.locals.user.id) {
+if (
+    res.locals.user.role !== "admin" &&
+    Number(fish.owner_id) !== Number(res.locals.user.id))   {
+
     return res.sendStatus(403);
   }
 
@@ -117,9 +120,12 @@ app.post("/fish/:species_id/edit/:fish_id", auth.login_required, (req, res) => {
   const fish = fishy.getFish(Number(fish_id));
   if (!fish) return res.sendStatus(404);
 
-  if (res.locals.user.role !== "admin" && fish.owner_id !== res.locals.user.id) {
-    return res.sendStatus(403);
-  }
+if (
+    res.locals.user.role !== "admin" &&
+    Number(fish.owner_id) !== Number(res.locals.user.id)) {
+      
+  return res.sendStatus(403);
+}
 
   fishy.updateFish(Number(fish_id), { name, description, habitat });
   res.redirect(`/fish/${species_id}`);
