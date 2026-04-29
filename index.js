@@ -81,7 +81,10 @@ app.post("/fish/:species_id/delete/:fish_id", auth.login_required, (req, res) =>
     res.locals.user.role !== "admin" &&
     fish.owner_id !== res.locals.user.id
   ) {
-    return res.sendStatus(403);
+    return res.status(403).render("error", {
+    title: "Brak dostępu",
+    message: "Brak uprawnień do wykonania danej operacji."
+  });
   }
 
   fishy.deleteFish(fish_id);
@@ -100,7 +103,10 @@ if (
     res.locals.user.role !== "admin" &&
     Number(fish.owner_id) !== Number(res.locals.user.id))   {
 
-    return res.sendStatus(403);
+    return res.status(403).render("error", {
+    title: "Brak dostępu",
+    message: "Nie masz uprawnień do tej operacji"
+  });
   }
 
   res.render("edit_fish", {
@@ -124,7 +130,10 @@ if (
     res.locals.user.role !== "admin" &&
     Number(fish.owner_id) !== Number(res.locals.user.id)) {
       
-  return res.sendStatus(403);
+  return res.status(403).render("error", {
+    title: "Brak dostępu",
+    message: "Nie masz uprawnień do tej operacji"
+  });
 }
 
   fishy.updateFish(Number(fish_id), { name, description, habitat });

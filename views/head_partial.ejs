@@ -8,18 +8,24 @@
     <link rel="icon" type="image/png" href="/favicon.ico" />
   </head>
   <body>
-    <header style="padding: 10px; border-bottom: 1px solid #ccc; margin-bottom: 20px;">
-      <% if (user) { %>
-        <p>
-          Witaj, <strong><%= user.username %></strong>!
-          (<%= user.role === 'admin' ? 'Administrator' : 'Użytkownik' %>)
-        </p>
-        <a href="/auth/logout">Wyloguj</a>
-      <% } else { %>
-        <a href="/auth/login">Zaloguj</a> |
-        <a href="/auth/signup">Zarejestruj się</a>
-      <% } %>
-    </header>
 
-  </body>
-</html>
+    <main>
+      <header class="topbar">
+        <% if (user) { %>
+          <div>
+            Witaj, <strong><%= user.username %></strong>!
+            (<%= user.role === 'admin' ? 'Administrator' : 'Użytkownik' %>)
+          </div>
+          <div>
+            <a href="/">Strona główna</a>
+            <a href="/auth/logout">Wyloguj</a>
+          </div>
+        <% } else { %>
+          <div></div>
+          <div>
+            <a href="/">Strona główna</a>
+            <a href="/auth/login">Zaloguj</a>
+            <a href="/auth/signup">Zarejestruj się</a>
+          </div>
+        <% } %>
+      </header>
